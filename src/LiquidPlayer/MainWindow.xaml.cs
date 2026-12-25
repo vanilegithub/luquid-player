@@ -13,17 +13,28 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
-        InitializeComponent();
+        try
+        {
+            InitializeComponent();
+        }
+        catch (Exception ex)
+        {
+            App.Log("InitializeComponent: " + ex);
+            throw;
+        }
         EncoderBox.ItemsSource = FfmpegService.VideoEncoders;
         EncoderBox.SelectedIndex = 0;
         DecodeBox.ItemsSource = new[] { "CPU", "NVIDIA CUDA" };
         DecodeBox.SelectedIndex = 0;
-        if (!FfmpegService.IsNvencAvailable())
+        // Проверка NVENC в фоне, чтобы не задерживать показ окна.
+        _ = Task.Run(() =>
         {
-            // Без NVIDIA GPU h264_nvenc не работает, оставляем libx264.
-            EncoderBox.SelectedIndex = 0;
-            ConvertStatus.Text = "NVENC недоступен, используется libx264.";
-        }
+            var ok = FfmpegService.IsNvencAvailable();
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (!ok) ConvertStatus.Text = "NVENC недоступен, используется libx264.";
+            });
+        });
     }
 
     private void OnShowPlayer(object sender, RoutedEventArgs e) => Show(PlayerPanel);
