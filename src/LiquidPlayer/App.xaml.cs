@@ -1,5 +1,5 @@
-using System.IO;
 using Microsoft.UI.Xaml;
+using LiquidPlayer.Services;
 
 namespace LiquidPlayer;
 
@@ -9,11 +9,21 @@ public partial class App : Application
 
     public App()
     {
+        CrashLog.WriteStartupBanner();
         InitializeComponent();
         UnhandledException += (s, e) =>
         {
-            Log("UnhandledException: " + e.Exception);
+            CrashLog.Error("Необработанное исключение в интерфейсе (UI-поток).", e.Exception);
             e.Handled = true;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+        {
+            CrashLog.Error("Необработанное исключение в домене приложения. Программа будет закрыта.", e.ExceptionObject as Exception);
+        };
+        TaskScheduler.UnobservedTaskException += (s, e) =>
+        {
+            CrashLog.Error("Не обработанная ошибка фоновой задачи.", e.Exception);
+            e.SetObserved();
         };
     }
 
@@ -21,30 +31,16 @@ public partial class App : Application
     {
         try
         {
-            Log("OnLaunched start");
+            CrashLog.Info("Открываю главное окно.");
             _window = new MainWindow();
             _window.Title = "Liquid Player";
             _window.Activate();
-            Log("Window activated");
+            CrashLog.Info("Главное окно открыто.");
         }
         catch (Exception ex)
         {
-            Log("OnLaunched failed: " + ex);
+            CrashLog.Error("Не удалось открыть главное окно.", ex);
             throw;
-        }
-    }
-
-    public static void Log(string message)
-    {
-        try
-        {
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LiquidPlayer");
-            Directory.CreateDirectory(dir);
-            File.AppendAllText(Path.Combine(dir, "crash.log"), $"{DateTime.Now:O} {message}{Environment.NewLine}");
-        }
-        catch
-        {
-            // журнал не должен ломать запуск
         }
     }
 }

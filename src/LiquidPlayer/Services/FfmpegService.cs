@@ -11,6 +11,9 @@ public static class FfmpegService
     // Кодировщики: CPU (libx264) и NVIDIA (h264_nvenc).
     public static readonly string[] VideoEncoders = { "libx264", "h264_nvenc", "hevc_nvenc", "av1_nvenc" };
 
+    // Аудиокодировщики: AAC (встроенный), Opus и Vorbis (libopus, libvorbis), FLAC и PCM.
+    public static readonly string[] AudioEncoders = { "aac", "libopus", "libvorbis", "flac", "pcm_s16le", "alac" };
+
     // Декодирование: CPU или NVIDIA CUDA (аппаратное ускорение через NVDEC).
     public static readonly string[] DecodeModes = { "cpu", "cuda" };
 
@@ -20,14 +23,16 @@ public static class FfmpegService
         return Run("-hide_banner -loglevel error -f lavfi -i color=c=black:s=256x256:d=0.1 -c:v h264_nvenc -f null -", out var code) && code == 0;
     }
 
-    public static Process StartConvert(string input, string output, string encoder, string decode, int bitrateKbps)
+    public static Process StartConvert(string input, string output, string encoder, string audioEncoder, string decode, int bitrateKbps)
     {
         var args = new List<string> { "-hide_banner", "-y" };
         if (decode == "cuda") args.AddRange(new[] { "-hwaccel", "cuda" });
         args.AddRange(new[] { "-i", Quote(input), "-c:v", encoder, "-b:v", $"{bitrateKbps}k" });
         if (encoder == "libx264") args.AddRange(new[] { "-preset", "medium" });
         if (encoder == "h264_nvenc") args.AddRange(new[] { "-preset", "p5" });
-        args.AddRange(new[] { "-c:a", "aac", "-b:a", "192k", Quote(output) });
+        args.AddRange(new[] { "-c:a", audioEncoder });
+        if (audioEncoder is "aac" or "libopus" or "libvorbis") args.AddRange(new[] { "-b:a", "192k" });
+        args.Add(Quote(output));
         return Start(string.Join(' ', args));
     }
 
@@ -48,7 +53,16 @@ public static class FfmpegService
             RedirectStandardError = true,
             CreateNoWindow = true,
         };
-        return Process.Start(psi) ?? throw new InvalidOperationException("ffmpeg не запустился");
+        CrashLog.Info($"Запуск ffmpeg: {args}");
+        var process = Process.Start(psi) ?? throw new InvalidOperationException("ffmpeg не запустился");
+        // Вывод ffmpeg сохраняем в журнал, чтобы видеть причину ошибок кодирования.
+        _ = Task.Run(() =>
+        {
+            string? line;
+            while ((line = process.StandardError.ReadLine()) != null)
+                CrashLog.Info("ffmpeg: " + line);
+        });
+        return process;
     }
 
     private static bool Run(string args, out int code)
