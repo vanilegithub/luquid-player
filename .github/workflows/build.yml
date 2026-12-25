@@ -1,0 +1,27 @@
+name: build-installer
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish app (x64, self-contained)
+        run: dotnet publish src/LiquidPlayer/LiquidPlayer.csproj -c Release -p:Platform=x64 -r win-x64 -o publish
+      - name: Install NSIS
+        run: choco install nsis -y --no-progress
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /DAPP_DIR="${{ github.workspace }}\publish" installer\installer.nsi
+      - name: Report size
+        shell: pwsh
+        run: (Get-Item installer\LiquidPlayer-Setup.exe).Length / 1MB
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LiquidPlayer-Setup
+          path: installer/LiquidPlayer-Setup.exe
