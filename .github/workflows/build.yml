@@ -4,14 +4,14 @@ on:
   workflow_dispatch:
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-      - name: Publish app (x64, self-contained)
-        run: dotnet publish src/LiquidPlayer/LiquidPlayer.csproj -c Release -p:Platform=x64 -r win-x64 -o publish
+      - uses: microsoft/setup-msbuild@v2
+      - name: Restore
+        run: msbuild LiquidPlayer.sln /t:Restore /p:Configuration=Release /p:Platform=x64
+      - name: Publish app (x64, self-contained, unpackaged)
+        run: msbuild src/LiquidPlayer/LiquidPlayer.csproj /t:Publish /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 /p:PublishDir=${{ github.workspace }}\publish\
       - name: Install NSIS
         run: choco install nsis -y --no-progress
       - name: Build installer
