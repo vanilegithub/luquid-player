@@ -16,7 +16,7 @@ public sealed partial class MainWindow : Window
 {
     private readonly ObservableCollection<string> _playlist = new();
     private readonly ObservableCollection<string> _history = new();
-    private readonly DispatcherQueueTimer _timer;
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _timer;
     private Process? _convert;
     private Process? _record;
     private int _current = -1;
