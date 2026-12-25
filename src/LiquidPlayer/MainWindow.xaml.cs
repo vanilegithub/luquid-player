@@ -54,7 +54,17 @@ public sealed partial class MainWindow : Window
         _timer.Start();
 
         LoadHistory();
-        Root.Loaded += (_, _) => Root.Focus(FocusState.Programmatic);
+        var startupOpen = CommandLine.ParseOpen(Environment.GetCommandLineArgs());
+        Root.Loaded += (_, _) =>
+        {
+            Root.Focus(FocusState.Programmatic);
+            if (startupOpen != null)
+            {
+                CrashLog.Info($"Открытие из командной строки: {startupOpen}");
+                AddToPlaylist(startupOpen);
+                PlayIndex(_playlist.Count - 1);
+            }
+        };
 
         // Проверка NVENC в фоне, чтобы не задерживать показ окна.
         _ = Task.Run(() =>
@@ -373,6 +383,24 @@ public sealed partial class MainWindow : Window
                 CrashLog.Error($"Не удалось остановить: {what}.", ex);
             }
         }
+    }
+}
+
+// Разбор командной строки: -open "путь или ссылка" [-open ...]. Открывает первый источник.
+public static class CommandLine
+{
+    public static string? ParseOpen(string[] args)
+    {
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (args[i].Equals("-open", StringComparison.OrdinalIgnoreCase) ||
+                args[i].Equals("--open", StringComparison.OrdinalIgnoreCase))
+            {
+                var value = args[i + 1].Trim();
+                if (value.Length > 0) return value;
+            }
+        }
+        return null;
     }
 }
 
