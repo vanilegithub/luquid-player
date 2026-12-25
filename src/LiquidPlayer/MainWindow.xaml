@@ -2,18 +2,59 @@
 <Window
     x:Class="LiquidPlayer.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:LiquidPlayer">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Background="#0E1220">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
+
         <StackPanel Orientation="Horizontal" Spacing="8" Padding="12">
-            <TextBox x:Name="UrlBox" Width="520" PlaceholderText="Ссылка на m3u8 / mpd / mp4" />
-            <Button Content="Открыть" Click="OnOpen" />
-            <TextBlock x:Name="SourceLabel" VerticalAlignment="Center" Foreground="White" />
+            <Button Content="Плеер" Click="OnShowPlayer" />
+            <Button Content="Конвертация" Click="OnShowConvert" />
+            <Button Content="Запись" Click="OnShowRecord" />
         </StackPanel>
-        <MediaPlayerElement x:Name="Player" Grid.Row="1" AreTransportControlsEnabled="True" />
+
+        <Grid x:Name="PlayerPanel" Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="8" Padding="12">
+                <TextBox x:Name="UrlBox" Width="520" PlaceholderText="Ссылка на m3u8 / mpd / mp4" />
+                <Button Content="Открыть" Click="OnOpen" />
+                <TextBlock x:Name="SourceLabel" VerticalAlignment="Center" Foreground="White" />
+            </StackPanel>
+            <MediaPlayerElement x:Name="Player" Grid.Row="1" AreTransportControlsEnabled="True" />
+        </Grid>
+
+        <Grid x:Name="ConvertPanel" Grid.Row="1" Visibility="Collapsed" Padding="12">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Конвертация файла" FontSize="20" Foreground="White" />
+                <TextBox x:Name="ConvertInput" PlaceholderText="Путь к исходному файлу" />
+                <TextBox x:Name="ConvertOutput" PlaceholderText="Путь к выходному файлу (.mp4 или .mkv)" />
+                <ComboBox x:Name="EncoderBox" Header="Кодировщик" Width="260" />
+                <ComboBox x:Name="DecodeBox" Header="Декодирование" Width="260" />
+                <NumberBox x:Name="BitrateBox" Header="Битрейт, кбит/с" Value="6000" Minimum="500" Maximum="100000" Width="260" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Начать" Click="OnConvertStart" />
+                    <Button Content="Остановить" Click="OnConvertStop" />
+                </StackPanel>
+                <TextBlock x:Name="ConvertStatus" Foreground="White" TextWrapping="Wrap" />
+            </StackPanel>
+        </Grid>
+
+        <Grid x:Name="RecordPanel" Grid.Row="1" Visibility="Collapsed" Padding="12">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Запись потока" FontSize="20" Foreground="White" />
+                <TextBox x:Name="RecordUrl" PlaceholderText="Ссылка на поток (m3u8 / mpd / ts)" />
+                <TextBox x:Name="RecordOutput" PlaceholderText="Путь к файлу записи (.ts или .mkv)" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Начать запись" Click="OnRecordStart" />
+                    <Button Content="Остановить" Click="OnRecordStop" />
+                </StackPanel>
+                <TextBlock x:Name="RecordStatus" Foreground="White" TextWrapping="Wrap" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </Window>
