@@ -9,7 +9,7 @@ public static class FfmpegService
     public static string ExePath => Path.Combine(AppContext.BaseDirectory, "ffmpeg.exe");
 
     // Кодировщики: CPU (libx264) и NVIDIA (h264_nvenc).
-    public static readonly string[] VideoEncoders = { "libx264", "h264_nvenc" };
+    public static readonly string[] VideoEncoders = { "libx264", "h264_nvenc", "hevc_nvenc", "av1_nvenc" };
 
     // Декодирование: CPU или NVIDIA CUDA (аппаратное ускорение через NVDEC).
     public static readonly string[] DecodeModes = { "cpu", "cuda" };
